@@ -217,6 +217,19 @@
         margin-bottom: 1rem;
         line-height: 1.4;
     }
+    /* Add this to your existing CSS */
+.pet-card img {
+    width: 100%;
+    height: 200px; /* Fixed height */
+    object-fit: cover; /* Ensures images maintain aspect ratio */
+    border-radius: 8px 8px 0 0;
+}
+
+.pet-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%; /* Makes all cards equal height */
+}
     
     .adopt__instructions {
         font-size: 1.1rem;
@@ -224,7 +237,38 @@
         margin-bottom: 1.5rem;
         line-height: 1.5;
     }
-    
+    .pet-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
+    align-items: stretch; /* Makes cards equal height */
+}
+/* Add these to your existing styles */
+.pet-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center; /* This centers the cards */
+    gap: 20px;
+    padding: 20px 0;
+}
+
+.pet-card {
+    width: 250px; /* Fixed width for cards */
+    margin: 10px; /* Spacing around cards */
+    display: none; /* Start with all cards hidden */
+}
+
+/* Show class for filtered cards */
+.pet-card.show {
+    display: block;
+}
+
+.pet-card img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 8px 8px 0 0;
+}
     @media (max-width: 768px) {
         .adopt__quote {
             font-size: 1.1rem;
@@ -452,115 +496,171 @@
             <a href="#"><img src="Images/twitter.png" alt="Twitter"></a>
         </div>
     </footer>
+
     <script>
-        // -------------------- Modal Logic --------------------
-        const modal = document.getElementById("adopt-modal");
-        const adoptButtons = document.querySelectorAll(".adopt-btn");
-        const closeModal = document.querySelector(".close");
-        
-        // Function to open the modal
-        function openModal(petName, petBreed, petAge, petLocation) {
-            document.getElementById("modal-pet-name").textContent = petName;
-            document.getElementById("modal-pet-breed").textContent = petBreed;
-            document.getElementById("modal-pet-age").textContent = petAge;
-            document.getElementById("modal-pet-location").textContent = petLocation;
-            modal.style.display = "flex";
-        
-            // Reset form when opening modal
-            document.getElementById("adoption-form").reset();
-        }
-        
-        // Function to close the modal
-        function closeModalHandler() {
-            modal.style.display = "none";
-        }
-        
-        // Add event listeners to all "Adopt Me" buttons
-        adoptButtons.forEach((button) => {
-            button.addEventListener("click", () => {
-                const petCard = button.closest(".pet-card");
-                const petName = petCard.querySelector("h3").textContent;
-                const petBreed = petCard.querySelector("p").textContent.replace("Breed: ", "");
-                const petAge = petCard.querySelectorAll("p")[1].textContent;
-                const petLocation = petCard.querySelector("p strong").nextSibling.textContent.trim();
-                openModal(petName, petBreed, petAge, petLocation);
-            });
+        // Get the modal and buttons
+const modal = document.getElementById("adopt-modal");
+const adoptButtons = document.querySelectorAll(".adopt-btn");
+const closeModal = document.querySelector(".close");
+
+// Function to open the modal
+function openModal(petName, petBreed, petAge, petLocation) {
+    document.getElementById("modal-pet-name").textContent = petName;
+    document.getElementById("modal-pet-breed").textContent = petBreed;
+    document.getElementById("modal-pet-age").textContent = petAge;
+    document.getElementById("modal-pet-location").textContent = petLocation;
+    modal.style.display = "flex";
+    
+    // Reset form when opening modal
+    document.getElementById("adoption-form").reset();
+}
+
+// Function to close the modal
+function closeModalHandler() {
+    modal.style.display = "none";
+}
+
+// Add event listeners to all "Adopt Me" buttons
+adoptButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        const petCard = button.closest(".pet-card");
+        const petName = petCard.querySelector("h3").textContent;
+        const petBreed = petCard.querySelector("p").textContent.replace("Breed: ", "");
+        const petAge = petCard.querySelectorAll("p")[1].textContent;
+        const petLocation = petCard.querySelector("p strong").nextSibling.textContent.trim();
+        openModal(petName, petBreed, petAge, petLocation);
+    });
+});
+
+// Close modal when clicking the close button
+closeModal.addEventListener("click", closeModalHandler);
+
+// Close modal when clicking outside the modal
+window.addEventListener("click", (event) => {
+    if (event.target === modal) {
+        closeModalHandler();
+    }
+});
+
+// Handle form submission
+document.getElementById("adoption-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    
+    // Collect all form data
+    const formData = {
+        petName: document.getElementById("modal-pet-name").textContent,
+        petBreed: document.getElementById("modal-pet-breed").textContent,
+        petAge: document.getElementById("modal-pet-age").textContent,
+        petLocation: document.getElementById("modal-pet-location").textContent,
+        fullName: document.getElementById("fullName").value,
+        email: document.getElementById("email").value,
+        phone: document.getElementById("phone").value,
+        address: document.getElementById("address").value,
+        occupation: document.getElementById("occupation").value,
+        houseType: document.getElementById("houseType").value,
+        ownership: document.getElementById("ownership").value,
+        reason: document.getElementById("reason").value,
+        experience: document.getElementById("experience").value,
+        currentPets: document.getElementById("currentPets").value,
+        hoursAlone: document.getElementById("hoursAlone").value,
+        agreedToTerms: document.querySelector("input[name='terms']").checked
+    };
+    
+    // Validate hoursAlone is within range
+    if (formData.hoursAlone < 0 || formData.hoursAlone > 24) {
+        alert("Please enter a valid number of hours (0-24) for how long the pet will be alone.");
+        return;
+    }
+    
+    // Here you would typically send this data to your server
+    console.log("Adoption application submitted:", formData);
+    
+    // Show success message
+    alert(`Thank you, ${formData.fullName}! Your adoption application for ${formData.petName} has been submitted successfully. We'll contact you soon.`);
+    
+    // Close the modal
+    closeModalHandler();
+    
+    // Reset the form
+    event.target.reset();
+});
+// ===== FILTERING FUNCTIONALITY =====
+// Get all pet cards and filter elements
+const petCards = document.querySelectorAll('.pet-card');
+const locationFilter = document.getElementById('location-filter');
+const speciesFilter = document.getElementById('species-filter');
+const breedFilter = document.getElementById('breed-filter');
+
+// Breed options based on species (we'll add more breeds as needed)
+const breedOptions = {
+    'dog': ['Golden Retriever', 'German Shepherd', 'Boxer', 'Labrador'],
+    'cat': ['Siamese Cat', 'Maine Coon', 'Persian Cat', 'Tabby'],
+    'rabbit': ['Holland Lop Rabbit', 'Angora Rabbit'],
+    'other': ['Hamster', 'Guinea Pig', 'Parrot']
+};
+
+// Enable/disable breed filter based on species selection
+speciesFilter.addEventListener('change', function() {
+    if (this.value === 'all') {
+        breedFilter.disabled = true;
+        breedFilter.innerHTML = '<option value="all">All Breeds</option>';
+    } else {
+        breedFilter.disabled = false;
+        // Populate breed options
+        breedFilter.innerHTML = '<option value="all">All Breeds</option>';
+        breedOptions[this.value].forEach(breed => {
+            breedFilter.innerHTML += `<option value="${breed}">${breed}</option>`;
         });
-        
-        // Close modal when clicking the close button
-        closeModal.addEventListener("click", closeModalHandler);
-        
-        // Close modal when clicking outside the modal
-        window.addEventListener("click", (event) => {
-            if (event.target === modal) {
-                closeModalHandler();
-            }
-        });
-        
-        // -------------------- Form Submission --------------------
-        document.getElementById("adoption-form").addEventListener("submit", (event) => {
-            event.preventDefault();
-        
-            const formData = {
-                petName: document.getElementById("modal-pet-name").textContent,
-                petBreed: document.getElementById("modal-pet-breed").textContent,
-                petAge: document.getElementById("modal-pet-age").textContent,
-                petLocation: document.getElementById("modal-pet-location").textContent,
-                fullName: document.getElementById("fullName").value,
-                email: document.getElementById("email").value,
-                phone: document.getElementById("phone").value,
-                address: document.getElementById("address").value,
-                occupation: document.getElementById("occupation").value,
-                houseType: document.getElementById("houseType").value,
-                ownership: document.getElementById("ownership").value,
-                reason: document.getElementById("reason").value,
-                experience: document.getElementById("experience").value,
-                currentPets: document.getElementById("currentPets").value,
-                hoursAlone: document.getElementById("hoursAlone").value,
-                agreedToTerms: document.querySelector("input[name='terms']").checked
-            };
-        
-            if (formData.hoursAlone < 0 || formData.hoursAlone > 24) {
-                alert("Please enter a valid number of hours (0-24) for how long the pet will be alone.");
-                return;
-            }
-        
-            console.log("Adoption application submitted:", formData);
-        
-            alert(`Thank you, ${formData.fullName}! Your adoption application for ${formData.petName} has been submitted successfully. We'll contact you soon.`);
-        
-            closeModalHandler();
-            event.target.reset();
-        });
-        
-        // -------------------- Filtering Logic --------------------
-        const speciesFilter = document.getElementById('species-filter');
-        const breedFilter = document.getElementById('breed-filter');
-        const locationFilter = document.getElementById('location-filter');
-        const petCards = document.querySelectorAll('.pet-card');
-        
-        function filterPets() {
-            const speciesValue = speciesFilter.value.toLowerCase();
-            const breedValue = breedFilter.value.toLowerCase();
-            const locationValue = locationFilter.value.toLowerCase();
-        
-            petCards.forEach(card => {
-                const speciesText = card.querySelector('p:nth-of-type(2)').textContent.toLowerCase();
-                const breedText = card.querySelector('p:nth-of-type(1)').textContent.toLowerCase();
-                const locationText = card.querySelector('p:nth-of-type(3)').textContent.toLowerCase();
-        
-                const matchesSpecies = speciesValue === '' || speciesText.includes(speciesValue);
-                const matchesBreed = breedValue === '' || breedText.includes(breedValue);
-                const matchesLocation = locationValue === '' || locationText.includes(locationValue);
-        
-                card.style.display = (matchesSpecies && matchesBreed && matchesLocation) ? 'block' : 'none';
-            });
+    }
+    applyFilters(); // Apply filters when species changes
+});
+
+// Apply filters when any filter changes
+locationFilter.addEventListener('change', applyFilters);
+speciesFilter.addEventListener('change', applyFilters);
+breedFilter.addEventListener('change', applyFilters);
+
+// Main filtering function
+function applyFilters() {
+    const locationValue = locationFilter.value;
+    const speciesValue = speciesFilter.value;
+    const breedValue = breedFilter.value;
+
+    // First hide all cards
+    petCards.forEach(card => {
+        card.classList.remove('show');
+    });
+
+    // Then show matching cards
+    petCards.forEach(card => {
+        const cardLocation = card.getAttribute('data-location');
+        const cardBreed = card.querySelector('p').textContent.replace('Breed: ', '');
+        const cardSpecies = getSpeciesFromBreed(cardBreed);
+
+        const locationMatch = locationValue === 'all' || cardLocation === locationValue;
+        const speciesMatch = speciesValue === 'all' || cardSpecies === speciesValue;
+        const breedMatch = breedValue === 'all' || cardBreed === breedValue;
+
+        if (locationMatch && speciesMatch && breedMatch) {
+            card.classList.add('show');
         }
-        
-        speciesFilter.addEventListener('change', filterPets);
-        breedFilter.addEventListener('change', filterPets);
-        locationFilter.addEventListener('change', filterPets);
-        </script>
-        
+    });
+}
+// Helper function to determine species from breed
+function getSpeciesFromBreed(breed) {
+    if (breed.includes('Retriever') || breed.includes('Shepherd') || breed.includes('Boxer')) {
+        return 'dog';
+    } else if (breed.includes('Cat') || breed.includes('Tabby')) {
+        return 'cat';
+    } else if (breed.includes('Rabbit') || breed.includes('Bunny')) {
+        return 'rabbit';
+    } else {
+        return 'other';
+    }
+}
+
+// Initialize filters
+applyFilters();
+    </script>
 </body>
 </html>

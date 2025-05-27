@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary: #ee6cb4;
+            --primary: #eb6ab1;
             --primary-dark: #d45b9d;
             --secondary: #697de2;
             --success: #28a745;
@@ -551,50 +551,151 @@
 
     <!-- JavaScript -->
     <script>
-        // Update report status
-        function updateStatus(reportId, status) {
-            if (confirm(`Change status of ${reportId} to ${status}?`)) {
-                console.log(`Updated ${reportId} to ${status}`);
-                // In real app: AJAX call to backend
-                alert(`Report ${reportId} marked as ${status}`);
-                location.reload(); // Refresh to show changes
+    // Existing functions (keep these unchanged)
+    function updateStatus(reportId, status) {
+        if (confirm(`Change status of ${reportId} to ${status}?`)) {
+            console.log(`Updated ${reportId} to ${status}`);
+            alert(`Report ${reportId} marked as ${status}`);
+            location.reload();
+        }
+    }
+
+    function viewDetails(reportId) {
+        console.log(`Viewing details for ${reportId}`);
+        alert(`Would show full details for ${reportId}`);
+    }
+
+    function assignTeam(reportId) {
+        const team = prompt(`Which team should handle ${reportId}?`);
+        if (team) {
+            console.log(`Assigned ${team} to ${reportId}`);
+            alert(`${team} dispatched to ${reportId}`);
+        }
+    }
+
+    function markResolved(reportId) {
+        const notes = prompt("Resolution notes:");
+        if (notes !== null) {
+            console.log(`Resolved ${reportId} with notes: ${notes}`);
+            alert(`Report ${reportId} resolved!`);
+            location.reload();
+        }
+    }
+
+    function reopenCase(reportId) {
+        if (confirm(`Reopen case ${reportId}?`)) {
+            console.log(`Reopened ${reportId}`);
+            alert(`Case ${reportId} reopened as "New"`);
+            location.reload();
+        }
+    }
+
+    // ===== NEW APPROVAL SYSTEM =====
+    async function loadPendingReports() {
+        try {
+            const response = await fetch('/stray-reports/pending');
+            const reports = await response.json();
+            renderReports(reports);
+        } catch (err) {
+            console.error("Failed to load reports:", err);
+        }
+    }
+
+    function renderReports(reports) {
+        const grid = document.querySelector('.reports-grid');
+        if (!grid) return;
+        
+        // Create a temporary container to hold dynamic content
+        const tempContainer = document.createElement('div');
+        
+        // Add new reports to temporary container
+        reports.forEach(report => {
+            const card = document.createElement('div');
+            card.className = 'report-card';
+            card.innerHTML = `
+                <div class="report-header">
+                    <span class="report-id">Report #${report._id.toString().slice(-6)}</span>
+                    <span class="report-date">${new Date(report.createdAt).toLocaleString()}</span>
+                </div>
+                <div class="report-body">
+                    ${report.images?.length ? 
+                        `<img src="${report.images[0]}" class="report-image">` : 
+                        '<div class="map-placeholder">[No Image]</div>'}
+                    <div class="detail-row">
+                        <span class="detail-label">Animal Type:</span>
+                        <span class="detail-value">${report.animalType}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Location:</span>
+                        <span class="detail-value">${report.location}</span>
+                    </div>
+                    <div class="report-actions">
+                        <button class="btn btn-success" onclick="approveReport('${report._id}')">Approve</button>
+                        <button class="btn btn-secondary" onclick="viewDetails('${report._id}')">Details</button>
+                        <button class="btn btn-danger" onclick="rejectReport('${report._id}')">Reject</button>
+                    </div>
+                </div>
+            `;
+            tempContainer.appendChild(card);
+        });
+        
+        // Clear only dynamic content (if any exists)
+        const existingDynamicCards = grid.querySelectorAll('.report-card:not([data-sample])');
+        existingDynamicCards.forEach(card => card.remove());
+        
+        // Append new dynamic cards
+        while (tempContainer.firstChild) {
+            grid.appendChild(tempContainer.firstChild);
+        }
+    }
+
+    async function approveReport(id) {
+        if (confirm('Approve this report?')) {
+            try {
+                await fetch(`/stray-reports/${id}/status`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: 'approved' })
+                });
+                await loadPendingReports();
+            } catch (err) {
+                console.error('Approval failed:', err);
+                alert('Approval failed');
             }
         }
+    }
 
-        // View detailed report
-        function viewDetails(reportId) {
-            console.log(`Viewing details for ${reportId}`);
-            // In real app: Open modal with full details
-            alert(`Would show full details for ${reportId}`);
-        }
-
-        // Assign rescue team
-        function assignTeam(reportId) {
-            const team = prompt(`Which team should handle ${reportId}?`);
-            if (team) {
-                console.log(`Assigned ${team} to ${reportId}`);
-                alert(`${team} dispatched to ${reportId}`);
+    async function rejectReport(id) {
+        const notes = prompt('Reason for rejection:');
+        if (notes !== null) {
+            try {
+                await fetch(`/stray-reports/${id}/status`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        status: 'rejected',
+                        adminNotes: notes
+                    })
+                });
+                await loadPendingReports();
+            } catch (err) {
+                console.error('Rejection failed:', err);
+                alert('Rejection failed');
             }
         }
+    }
 
-        // Mark report as resolved
-        function markResolved(reportId) {
-            const notes = prompt("Resolution notes:");
-            if (notes !== null) {
-                console.log(`Resolved ${reportId} with notes: ${notes}`);
-                alert(`Report ${reportId} resolved!`);
-                location.reload();
-            }
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+        // Mark sample cards (only needed once)
+        if (!document.querySelector('.report-card[data-sample]')) {
+            document.querySelectorAll('.reports-grid .report-card').forEach(card => {
+                card.setAttribute('data-sample', 'true');
+            });
         }
-
-        // Reopen closed case
-        function reopenCase(reportId) {
-            if (confirm(`Reopen case ${reportId}?`)) {
-                console.log(`Reopened ${reportId}`);
-                alert(`Case ${reportId} reopened as "New"`);
-                location.reload();
-            }
-        }
+        loadPendingReports();
+    });
     </script>
+    
 </body>
 </html>
