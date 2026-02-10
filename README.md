@@ -101,8 +101,8 @@ Contact shelters directly for adoption
 
 ▶️ Running Locally
 1. Clone the repository
-git clone https://github.com/your-username/pawconnect.git
-cd pawconnect
+git clone https://github.com/Jiya1101/PawConnect.git
+cd PawConnect
 
 2. Install dependencies
 npm install
